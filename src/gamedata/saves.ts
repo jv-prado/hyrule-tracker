@@ -84,7 +84,7 @@ function emulatorDataDirs(appData = baseDirs().roaming): string[] {
 }
 
 // HeyListen (a Hookshot fork) runs the game as bin\HeyListen.exe on Windows and bin/hookshot on Linux.
-export const NATIVE_EXES = ['Triforce.exe', 'hookshot.exe', 'HeyListen.exe', 'Longshot.exe', 'nx2navi.exe', 'relink-game.exe',
+export const NATIVE_EXES = ['Triforce.exe', 'hookshot.exe', 'HeyListen.exe', 'Longshot.exe', 'longshot-game.exe', 'nx2navi.exe', 'relink-game.exe',
   'ocarina-reborn-game.exe', 'ocarina-reborn.exe', 'OcarinaReborn.exe'];
 /**
  * NX2Saria's game (ocarina from its launcher, nx2saria from a source build; .exe on Windows). It answers through its
