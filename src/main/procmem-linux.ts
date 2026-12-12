@@ -78,7 +78,27 @@ function openViews(pid: number): FileView[] {
       for (const v of maps) views.push({ ...v, fd });
     } catch { /* closed meanwhile, or not ours to open */ }
   }
-  return views;
+  // Wine and most programs keep small shared mappings (/dev/shm and the like) that can't hold the tables.
+  // Without a span of 4 MB or more, as the sweep needs, the game's memory isn't among them: report the refusal
+  // (and the ptrace_scope hint) instead of searching memory that isn't there.
+  const spans = readableSpans(views);
+  if (!spans.some(([lo, hi]) => hi - lo >= MIN_SPAN)) {
+    for (const fd of new Set(views.map(v => v.fd))) try { fs.closeSync(fd); } catch { /* already gone */ }
+    return [];
+  }
+  return views.sort((a, b) => (a.base < b.base ? -1 : a.base > b.base ? 1 : 0));
+}
+
+const MIN_SPAN = 4n << 20n;
+
+/** The views' address ranges, touching ones merged. */
+function readableSpans(views: FileView[]): [bigint, bigint][] {
+  const spans: [bigint, bigint][] = [];
+  for (const v of [...views].sort((a, b) => (a.base < b.base ? -1 : a.base > b.base ? 1 : 0))) {
+    const last = spans[spans.length - 1];
+    if (last && last[1] === v.base) last[1] = v.end; else spans.push([v.base, v.end]);
+  }
+  return spans;
 }
 
 export interface ProcInfo { pid: number; comm: string; argv0: string; exe: string }
@@ -147,19 +167,34 @@ export class LinuxProcessMemory implements GameProcess {
     }
   }
   read(addr: bigint, len: number): Buffer | null {
-    let fd = this.fd, pos = addr;
-    if (this.views) {
-      const v = this.views.find(v => addr >= v.base && addr + BigInt(len) <= v.end);
-      if (!v) return null;
-      fd = v.fd;
-      pos = addr - v.base + v.offset;
-    }
-    if (fd === undefined) return null;
+    if (this.views) return this.readViews(addr, len);
+    if (this.fd === undefined) return null;
     const buf = Buffer.alloc(len);
     try {
       // Like ReadProcessMemory: all of it or nothing (a gap in the range fails the read).
-      return fs.readSync(fd, buf, 0, len, pos) === len ? buf : null;
+      return fs.readSync(this.fd, buf, 0, len, addr) === len ? buf : null;
     } catch { return null; }
+  }
+  /**
+   * The same through the views (sorted by address). The sweep merges touching mappings into one range, so a read
+   * may run from one view into the next: each piece is read from its own file.
+   */
+  private readViews(addr: bigint, len: number): Buffer | null {
+    const buf = Buffer.alloc(len);
+    const end = addr + BigInt(len);
+    let at = addr;
+    try {
+      for (const v of this.views!) {
+        if (at >= end) break;
+        if (v.end <= at) continue;
+        if (v.base > at) return null; // a gap
+        const n = Number((v.end < end ? v.end : end) - at);
+        const done = Number(at - addr);
+        if (fs.readSync(v.fd, buf, done, n, at - v.base + v.offset) !== n) return null;
+        at += BigInt(n);
+      }
+    } catch { return null; }
+    return at >= end ? buf : null;
   }
   /** Wine's processes have the Windows exe in argv[0]: turned into the real path inside the prefix. */
   private wine(): { prefix: string; argv0: string } | undefined {
