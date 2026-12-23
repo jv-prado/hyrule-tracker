@@ -91,6 +91,7 @@
       "synopsis": "Ocarina of Time remake companion",
       "syncDesktopName": true
     },
+    "afterPack": "scripts/after-pack.mjs",
     "appImage": {
       "executableArgs": [
         "--no-sandbox"

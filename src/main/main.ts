@@ -8,7 +8,7 @@ import type { AppState, OverlayMode, UpdateState } from '../shared/types.js';
 import { createUpdater } from './updater.js';
 import { SettingsStore } from './settings.js';
 import { boundsVisible, cleanBounds, isLocale, isString, isStringArray, parseHotkeys, parseOverlayPatch, sanitizeUiPrefs, type MainLocale, type Rect } from './validate.js';
-import { useSoftwareRendering, useX11 } from './x11.js';
+import { useSoftwareRendering } from './rendering.js';
 import { findPublicNetworks, lanUrls, startLanServer, type LanServer } from './lan.js';
 import { trackerRpc } from './tracker-rpc.js';
 import { logError as writeErrorLog } from './errorlog.js';
@@ -17,12 +17,8 @@ import { WALKTHROUGH_SOURCE_URL } from '../core/walkthrough.js';
 const isDev = !app.isPackaged;
 const appDir = app.getAppPath();
 
-// Prefer X11 for overlay placement and global shortcuts when DISPLAY is set.
-// In a Wayland-only session, or a Wayland session on NVIDIA's driver, let Electron select its native backend.
-if (process.platform === 'linux' && useX11(process.env, fs.existsSync('/proc/driver/nvidia/version'))) {
-  app.commandLine.appendSwitch('ozone-platform', 'x11');
-}
-
+// X11 or Wayland is picked by scripts/linux-launcher.sh: here Electron has already chosen, and appending
+// --ozone-platform only reaches the GPU process, which then draws to a window that isn't there (#58).
 if (process.platform === 'linux') {
   let osRelease = '';
   try { osRelease = fs.readFileSync('/etc/os-release', 'utf8'); } catch { /* optional on Linux */ }

@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -6,7 +7,7 @@ import { matchesImage, parseMaps, parseStartTime } from '../src/main/procmem-lin
 import { isWindowsPath, prefixFromEnv, prefixRoaming, toUnixPath, winePrefixes } from '../src/gamedata/wine.js';
 import { isGameFile, NATIVE_EXES, programName } from '../src/gamedata/saves.js';
 import { sweepRanges } from '../src/gamedata/live.js';
-import { useSoftwareRendering, useX11 } from '../src/main/x11.js';
+import { useSoftwareRendering } from '../src/main/rendering.js';
 
 describe('/proc/<pid>/maps', () => {
   const maps = [
@@ -104,27 +105,48 @@ describe('program names', () => {
   });
 });
 
-describe('X11 or Wayland', () => {
-  it('prefers X11 when the session advertises a display', () => {
-    expect(useX11({ DISPLAY: ':0', WAYLAND_DISPLAY: 'wayland-0' })).toBe(true);
-    expect(useX11({ DISPLAY: ':0' })).toBe(true);
+// Runs the launcher itself, with a stand-in for the app that prints the arguments it gets.
+const hasSh = spawnSync('sh', ['-c', 'readlink -f /']).status === 0;
+describe.skipIf(!hasSh)('X11 or Wayland (scripts/linux-launcher.sh)', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hyrule-launcher-'));
+  const nvidiaFile = path.join(dir, 'nvidia');
+  beforeAll(() => {
+    fs.writeFileSync(path.join(dir, 'hyrule-tracker'), fs.readFileSync('scripts/linux-launcher.sh', 'utf8').replace(/\r\n/g, '\n'), { mode: 0o755 });
+    fs.writeFileSync(path.join(dir, 'hyrule-tracker-bin'), '#!/bin/sh\nfor a in "$@"; do echo "$a"; done\nexit 7\n', { mode: 0o755 });
+    fs.writeFileSync(nvidiaFile, '');
   });
-  it('leaves backend selection to Electron without DISPLAY', () => {
-    expect(useX11({ WAYLAND_DISPLAY: 'wayland-0' })).toBe(false);
-    expect(useX11({ DISPLAY: '', XDG_SESSION_TYPE: 'wayland' })).toBe(false);
-    expect(useX11({})).toBe(false);
+  afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const x11 = '--ozone-platform=x11';
+  function launch(session: Record<string, string>, { nvidia = false, args = [] as string[] } = {}) {
+    const env: NodeJS.ProcessEnv = { ...process.env, HYRULE_TRACKER_NVIDIA_FILE: nvidia ? nvidiaFile : path.join(dir, 'none') };
+    for (const name of ['DISPLAY', 'WAYLAND_DISPLAY', 'HYRULE_TRACKER_WAYLAND', 'HYRULE_TRACKER_X11']) delete env[name];
+    const run = spawnSync('sh', [path.join(dir, 'hyrule-tracker').replace(/\\/g, '/'), ...args], { env: { ...env, ...session }, encoding: 'utf8' });
+    expect(run.status, run.stderr).toBe(7); // the app's own exit code comes through
+    return run.stdout.split(/\r?\n/).filter(Boolean);
+  }
+  it('prefers X11 when the session advertises a display', () => {
+    expect(launch({ DISPLAY: ':0', WAYLAND_DISPLAY: 'wayland-0' })).toEqual([x11]);
+    expect(launch({ DISPLAY: ':0' })).toEqual([x11]);
+  });
+  it('leaves the choice to Electron without DISPLAY', () => {
+    expect(launch({ WAYLAND_DISPLAY: 'wayland-0' })).toEqual([]);
+    expect(launch({ DISPLAY: '' })).toEqual([]);
   });
   it('lets the Wayland override take priority', () => {
-    expect(useX11({ DISPLAY: ':0', HYRULE_TRACKER_WAYLAND: '1' })).toBe(false);
-    expect(useX11({ DISPLAY: ':0', HYRULE_TRACKER_X11: '1', HYRULE_TRACKER_WAYLAND: '1' })).toBe(false);
+    expect(launch({ DISPLAY: ':0', HYRULE_TRACKER_WAYLAND: '1' })).toEqual([]);
+    expect(launch({ DISPLAY: ':0', HYRULE_TRACKER_X11: '1', HYRULE_TRACKER_WAYLAND: '1' })).toEqual([]);
   });
   it('can be forced to X11', () => {
-    expect(useX11({ WAYLAND_DISPLAY: 'wayland-0', HYRULE_TRACKER_X11: '1' })).toBe(true);
+    expect(launch({ WAYLAND_DISPLAY: 'wayland-0', HYRULE_TRACKER_X11: '1' })).toEqual([x11]);
   });
   it("uses native Wayland in a Wayland session on NVIDIA's driver, where XWayland showed an invisible window", () => {
-    expect(useX11({ DISPLAY: ':0', WAYLAND_DISPLAY: 'wayland-0' }, true)).toBe(false);
-    expect(useX11({ DISPLAY: ':0' }, true)).toBe(true); // a plain X11 session
-    expect(useX11({ DISPLAY: ':0', WAYLAND_DISPLAY: 'wayland-0', HYRULE_TRACKER_X11: '1' }, true)).toBe(true);
+    expect(launch({ DISPLAY: ':0', WAYLAND_DISPLAY: 'wayland-0' }, { nvidia: true })).toEqual([]);
+    expect(launch({ DISPLAY: ':0' }, { nvidia: true })).toEqual([x11]); // a plain X11 session
+    expect(launch({ DISPLAY: ':0', WAYLAND_DISPLAY: 'wayland-0', HYRULE_TRACKER_X11: '1' }, { nvidia: true })).toEqual([x11]);
+  });
+  it('keeps the arguments, and a backend given on the command line wins', () => {
+    expect(launch({ DISPLAY: ':0' }, { args: ['--no-sandbox', 'two words'] })).toEqual([x11, '--no-sandbox', 'two words']);
+    expect(launch({ DISPLAY: ':0' }, { args: ['--ozone-platform=wayland'] })).toEqual(['--ozone-platform=wayland']);
   });
 });
 
