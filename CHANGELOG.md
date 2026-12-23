@@ -4,6 +4,19 @@ Player-facing changes in each Hyrule Tracker version. Every published version ne
 `scripts/ensure-release.mjs` uses it as the GitHub release text, and the in-app updater shows it before the player decides to update.
 Format: `New`, `Improved`, `Fixed`, `Removed`, `Known` (open issue).
 
+## [2.0.10] - 2026-12-23
+
+### Improved
+- **No spoilers covers the rest of the Ocarina of Time journal.** With it on, Threads of Time+, the side quests, the minigames and the Hall of Fallen Foes show only what you have reached or beaten, without totals. The What to do and Walkthrough pages leave the menu, like the easter eggs page already did; on phones, Threads of Time+ takes the What to do tab. Thanks to Josh98VFW. [#55](https://github.com/jv-prado/hyrule-tracker/issues/55)
+
+### Fixed
+- **Blank window on Linux in Wayland sessions.** The window opened in Wayland while the graphics process drew to X11, so nothing appeared unless you added `--ozone-platform=x11` yourself. The AppImage now picks one backend for both before it starts. Seen on Bazzite. Thanks to benem3000 for finding the argument that worked and to Fing3rSalad for the logs. [#58](https://github.com/jv-prado/hyrule-tracker/issues/58) [#47](https://github.com/jv-prado/hyrule-tracker/issues/47)
+- **AppImage on systems without `libfuse2`.** The AppImage uses the static runtime, so it starts on distributions that only ship FUSE 3. Thanks to jtbrough. [#57](https://github.com/jv-prado/hyrule-tracker/pull/57)
+- **Live reading on Linux with some `ptrace_scope` settings.** When the system blocks `/proc/<pid>/mem`, the tracker tries the game's shared memory through `/proc/<pid>/fd`. Thanks to BroOtti. [#54](https://github.com/jv-prado/hyrule-tracker/pull/54)
+
+### Known
+- **Ocarina of Time 1.1.3.** Not tested with the tracker yet. Link's live position depends on the game version. [#59](https://github.com/jv-prado/hyrule-tracker/issues/59)
+
 ## [2.0.9] - 2026-12-06
 
 ### Fixed

@@ -177,3 +177,11 @@ Visão geral, mapa, busca no checklist e passo a passo foram exercitados nos 12 
 - [x] TypeScript, build e 301 testes aprovados (11 ignorados por ausência de fixtures).
 - [x] Passo a passo no Electron a 390 px sem overflow horizontal; servidor da segunda tela respondeu HTTP 200.
 - [ ] Conferir a segunda tela em navegador independente quando o controle de navegador estiver disponível.
+
+# Issues abertas em 2026-12-23
+
+- [x] #57: AppImage com runtime estático (PR de jtbrough), extraído e aberto em contêiner Debian sem libfuse2. O atualizador do app nesse formato ainda não foi exercitado.
+- [x] #58 e #47: janela em branco no Wayland reproduzida com a 2.0.9 em Weston com XWayland. O backend passou a ser escolhido por scripts/linux-launcher.sh, antes do Electron. A janela desenhou no mesmo cenário. Falta confirmação em Bazzite.
+- [x] #55: sem spoilers em Fios do Tempo+, minijogos e Salão dos Inimigos; O que fazer e passo a passo saem do menu. Conferido no navegador a 1280 e 390 px.
+- [ ] #59: jogo 1.1.3 ainda não testado; falta um save ou log dessa versão.
+- [ ] #56: cliente Android; a segunda tela no navegador cobre parte do pedido.
