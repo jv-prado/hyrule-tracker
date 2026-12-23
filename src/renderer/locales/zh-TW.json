@@ -1819,9 +1819,11 @@
   "Sem spoilers": "無劇透",
   "Mostra só o que você já coletou, sem contar o que falta.": "只顯示已收集的內容，不統計剩餘部分。",
   "Coletados por região": "依地區統計已收集",
-  "Os segredos ficam ocultos enquanto a opção sem spoilers estiver ligada.": "開啟無劇透時，秘密會保持隱藏。",
+  "Esta página fica oculta enquanto a opção sem spoilers estiver ligada.": "開啟無劇透時，此頁面會保持隱藏。",
   "Abrir configurações": "開啟設定",
-  "O mapa e a checklist mostram só o que você já encontrou, sem os totais que revelam o que falta. A página de easter eggs e segredos sai do menu.": "地圖和清單只顯示你已找到的內容，不顯示會透露剩餘數量的總數。彩蛋和秘密頁面會從選單中移除。",
+  "O mapa, a checklist, os capítulos da história, as missões, os minijogos e os inimigos mostram só o que você já encontrou, sem os totais que revelam o que falta. O que fazer, o passo a passo e a página de easter eggs e segredos saem do menu.": "地圖、清單、故事章節、任務、小遊戲和敵人只顯示你已找到的內容，不顯示會透露剩餘數量的總數。「該做什麼？」、攻略以及彩蛋和秘密頁面會從選單中移除。",
   "Esconder o que ainda não foi descoberto": "隱藏尚未發現的內容",
-  "Sem spoilers: a checklist mostra só o que você já encontrou.": "無劇透：清單只顯示你已找到的內容。"
+  "Sem spoilers: a checklist mostra só o que você já encontrou.": "無劇透：清單只顯示你已找到的內容。",
+  "Sem spoilers: aqui aparece só o que você já encontrou.": "無劇透：這裡只顯示你已找到的內容。",
+  "Nada encontrado aqui ainda.": "這裡還沒有找到任何內容。"
 }

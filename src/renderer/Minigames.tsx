@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { AppState, TrackedItem } from '../shared/types';
 import { api } from './api';
 import { GameItemIcon } from './GameItemIcon';
 import { number, t } from './i18n';
 import { ObjectiveName } from './ObjectiveName';
 import { PageProgress } from './PageProgress';
+import { useNoSpoilers } from './spoilers';
 
 const games = [
   ['Tiro ao alvo no Mercado', 'fairy_slingshot', 'shooting_child', 'shooting_child_upgrade', 'shooting_child_expert'],
@@ -29,7 +30,9 @@ const games = [
 
 const filters = [['all', 'Todos'], ['cleared', 'Já concluídos'], ['pending', 'Sem conclusão']] as const;
 
-export function Minigames({ state }: { state: AppState }) {
+/** `note` replaces the progress bar and the filters without spoilers, when only cleared objectives are shown. */
+export function Minigames({ state, note }: { state: AppState; note: (empty: boolean) => ReactNode }) {
+  const noSpoilers = useNoSpoilers();
   const [filter, setFilter] = useState<typeof filters[number][0]>('all');
   const category = state.categories.find(c => c.id === 'minigames');
   if (!category) return <section className="focus-panel"><p className="quiet">{t('Encontre um save para ver os minijogos.')}</p></section>;
@@ -42,14 +45,14 @@ export function Minigames({ state }: { state: AppState }) {
   });
   const done = cards.reduce((count, card) => count + card.done, 0);
   const total = cards.reduce((count, card) => count + card.objectives.length, 0);
-  const visible = cards.filter(card => filter === 'all' || (filter === 'cleared' ? card.done > 0 : card.done === 0));
+  const visible = noSpoilers ? cards.filter(card => card.done > 0) : cards.filter(card => filter === 'all' || (filter === 'cleared' ? card.done > 0 : card.done === 0));
   return <>
-    <PageProgress done={done} total={total} />
+    {noSpoilers ? note(!visible.length) : <><PageProgress done={done} total={total} />
     <div className="section-line minigame-controls">
       <div className="segment" role="group" aria-label={t('Filtrar minijogos')}>
         {filters.map(([id, label]) => <button key={id} aria-pressed={id === filter} onClick={() => setFilter(id)}>{t(label)}</button>)}
       </div>
-    </div>
+    </div></>}
     <div className="minigame-grid">
       {visible.map(({ id, name, icon, objectives, done, score }) => <section className="focus-panel minigame-card" key={id}>
         <div className="minigame-heading">
@@ -58,15 +61,15 @@ export function Minigames({ state }: { state: AppState }) {
             <h2><ObjectiveName done={done > 0}>{t(name)}</ObjectiveName></h2>
             <small>{t(objectives[0]?.chapter ?? '')}</small>
           </div>
-          <b>{done}/{objectives.length}</b>
+          <b>{noSpoilers ? number(done) : `${done}/${objectives.length}`}</b>
         </div>
         {score != null && score > 0 && <p className="minigame-score">{t('Melhor pontuação')} <b>{number(score)}</b></p>}
         <ul className="minigame-objectives">
-          {objectives.map(item => <MinigameObjective item={item} key={item.id} />)}
+          {objectives.filter(item => !noSpoilers || item.done).map(item => <MinigameObjective item={item} key={item.id} />)}
         </ul>
       </section>)}
     </div>
-    {!visible.length && <p className="quiet">{t('Nenhum minijogo neste filtro.')}</p>}
+    {!noSpoilers && !visible.length && <p className="quiet">{t('Nenhum minijogo neste filtro.')}</p>}
   </>;
 }
 

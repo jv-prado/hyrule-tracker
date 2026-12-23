@@ -1819,9 +1819,11 @@
   "Sem spoilers": "Zonder spoilers",
   "Mostra só o que você já coletou, sem contar o que falta.": "Toont alleen wat je al hebt verzameld, zonder te tellen wat er nog ontbreekt.",
   "Coletados por região": "Verzameld per regio",
-  "Os segredos ficam ocultos enquanto a opção sem spoilers estiver ligada.": "Geheimen blijven verborgen zolang Zonder spoilers aan staat.",
+  "Esta página fica oculta enquanto a opção sem spoilers estiver ligada.": "Deze pagina blijft verborgen zolang Zonder spoilers aan staat.",
   "Abrir configurações": "Instellingen openen",
-  "O mapa e a checklist mostram só o que você já encontrou, sem os totais que revelam o que falta. A página de easter eggs e segredos sai do menu.": "De kaart en de checklist tonen alleen wat je al hebt gevonden, zonder de totalen die verraden wat er nog ontbreekt. De pagina met easter eggs en geheimen verdwijnt uit het menu.",
+  "O mapa, a checklist, os capítulos da história, as missões, os minijogos e os inimigos mostram só o que você já encontrou, sem os totais que revelam o que falta. O que fazer, o passo a passo e a página de easter eggs e segredos saem do menu.": "De kaart, checklist, verhaalhoofdstukken, missies, minigames en vijanden tonen alleen wat je al hebt gevonden, zonder de totalen die verraden wat er nog ontbreekt. Wat nu?, de walkthrough en de pagina met easter eggs en geheimen verdwijnen uit het menu.",
   "Esconder o que ainda não foi descoberto": "Verberg wat nog niet ontdekt is",
-  "Sem spoilers: a checklist mostra só o que você já encontrou.": "Zonder spoilers: de checklist toont alleen wat je al hebt gevonden."
+  "Sem spoilers: a checklist mostra só o que você já encontrou.": "Zonder spoilers: de checklist toont alleen wat je al hebt gevonden.",
+  "Sem spoilers: aqui aparece só o que você já encontrou.": "Zonder spoilers: hier staat alleen wat je al hebt gevonden.",
+  "Nada encontrado aqui ainda.": "Hier is nog niets gevonden."
 }

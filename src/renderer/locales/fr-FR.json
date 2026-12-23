@@ -1819,9 +1819,11 @@
   "Sem spoilers": "Sans spoilers",
   "Mostra só o que você já coletou, sem contar o que falta.": "Affiche seulement ce que vous avez déjà récupéré, sans compter ce qui reste.",
   "Coletados por região": "Récupérés par région",
-  "Os segredos ficam ocultos enquanto a opção sem spoilers estiver ligada.": "Les secrets restent cachés tant que l’option sans spoilers est activée.",
+  "Esta página fica oculta enquanto a opção sem spoilers estiver ligada.": "Cette page reste cachée tant que l’option sans spoilers est activée.",
   "Abrir configurações": "Ouvrir les paramètres",
-  "O mapa e a checklist mostram só o que você já encontrou, sem os totais que revelam o que falta. A página de easter eggs e segredos sai do menu.": "La carte et la checklist n’affichent que ce que vous avez trouvé, sans les totaux qui révèlent ce qui reste. La page des easter eggs et secrets quitte le menu.",
+  "O mapa, a checklist, os capítulos da história, as missões, os minijogos e os inimigos mostram só o que você já encontrou, sem os totais que revelam o que falta. O que fazer, o passo a passo e a página de easter eggs e segredos saem do menu.": "La carte, la checklist, les chapitres de l’histoire, les quêtes, les mini-jeux et les ennemis n’affichent que ce que vous avez trouvé, sans les totaux qui révèlent ce qui reste. Que faire, la soluce et la page des easter eggs et secrets quittent le menu.",
   "Esconder o que ainda não foi descoberto": "Masquer ce qui n’a pas encore été découvert",
-  "Sem spoilers: a checklist mostra só o que você já encontrou.": "Sans spoilers : la checklist n’affiche que ce que vous avez trouvé."
+  "Sem spoilers: a checklist mostra só o que você já encontrou.": "Sans spoilers : la checklist n’affiche que ce que vous avez trouvé.",
+  "Sem spoilers: aqui aparece só o que você já encontrou.": "Sans spoilers : seul ce que vous avez trouvé apparaît ici.",
+  "Nada encontrado aqui ainda.": "Rien de trouvé ici pour l’instant."
 }

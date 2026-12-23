@@ -1010,8 +1010,10 @@ NX2Saria is running, but its tracker API doesn't answer on port {port}. If you j
 Sem spoilers||No spoilers|Sin spoilers
 Mostra só o que você já coletou, sem contar o que falta.||Shows only what you have collected, without counting what is left.|Muestra solo lo que ya recogiste, sin contar lo que falta.
 Coletados por região||Collected by region|Recogidos por región
-Os segredos ficam ocultos enquanto a opção sem spoilers estiver ligada.||Secrets stay hidden while No spoilers is on.|Los secretos quedan ocultos mientras la opción sin spoilers esté activada.
+Esta página fica oculta enquanto a opção sem spoilers estiver ligada.||This page stays hidden while No spoilers is on.|Esta página queda oculta mientras la opción sin spoilers esté activada.
 Abrir configurações||Open settings|Abrir configuración
-O mapa e a checklist mostram só o que você já encontrou, sem os totais que revelam o que falta. A página de easter eggs e segredos sai do menu.||The map and the checklist show only what you have found, without the totals that tell what is left. The easter eggs and secrets page leaves the menu.|El mapa y la lista muestran solo lo que ya encontraste, sin los totales que revelan lo que falta. La página de easter eggs y secretos sale del menú.
+O mapa, a checklist, os capítulos da história, as missões, os minijogos e os inimigos mostram só o que você já encontrou, sem os totais que revelam o que falta. O que fazer, o passo a passo e a página de easter eggs e segredos saem do menu.||The map, checklist, story chapters, quests, minigames and enemies show only what you have found, without the totals that tell what is left. What to do, the walkthrough and the easter eggs and secrets page leave the menu.|El mapa, la lista, los capítulos de la historia, las misiones, los minijuegos y los enemigos muestran solo lo que ya encontraste, sin los totales que revelan lo que falta. Qué hacer, la guía paso a paso y la página de easter eggs y secretos salen del menú.
 Esconder o que ainda não foi descoberto||Hide what is not discovered yet|Ocultar lo que aún no se ha descubierto
 Sem spoilers: a checklist mostra só o que você já encontrou.||No spoilers: the checklist shows only what you have found.|Sin spoilers: la lista muestra solo lo que ya encontraste.
+Sem spoilers: aqui aparece só o que você já encontrou.||No spoilers: only what you have found appears here.|Sin spoilers: aquí aparece solo lo que ya encontraste.
+Nada encontrado aqui ainda.||Nothing found here yet.|Aún no has encontrado nada aquí.

@@ -23,7 +23,7 @@ import { inDesertSandstorm, locatePlacement, type AtlasPlace as PositionPlace, t
 import atlas from '../../data/atlas.json';
 import { Quiz, useStored } from './Recreation';
 import { useModalDialog } from './useModalDialog';
-import { setNoSpoilers, useNoSpoilers } from './spoilers';
+import { reachedChapters, setNoSpoilers, SPOILER_PAGES, useNoSpoilers } from './spoilers';
 import './companion.css';
 
 const EasterEggs = lazy(() => import('./EasterEggs').catch(error => {
@@ -137,10 +137,10 @@ export const worldPageTitles: Record<Page, readonly [string, string]> = {
   second: ['Segunda tela', 'Second screen'], settings: ['Configurações', 'Settings'],
 };
 const navLabel = (page: Page, game: Game) => game === 'oot' ? t(pages[page]) : journalText(worldPageTitles[page]);
-/** Pages the menu lists. Without spoilers, Ocarina of Time's easter eggs and secrets page is left out. */
+/** Pages the menu lists. Without spoilers, Ocarina of Time's pages about what comes next are left out. */
 function useNavPages(game: Game) {
   const noSpoilers = useNoSpoilers();
-  return (page: Page) => !(isRemote && page === 'second') && !(noSpoilers && game === 'oot' && page === 'secrets');
+  return (page: Page) => !(isRemote && page === 'second') && !(noSpoilers && game === 'oot' && SPOILER_PAGES.has(page));
 }
 
 function journalConnection(state: AppState | null, game: Game) {
@@ -186,13 +186,15 @@ export function Sidebar({ page, onPage, state, game }: NavigationProps) {
 }
 
 /** Phones (portrait): tab bar at the bottom with the main pages; "More" opens a sheet with the rest. Hidden by CSS elsewhere. */
-const tabPages: Page[] = ['overview', 'todo', 'map', 'checklist'];
+const mainTabs: Page[] = ['overview', 'todo', 'map', 'checklist'];
 const tabNames: Partial<Record<Page, string>> = { overview: 'Início', map: 'Mapa', checklist: 'Checklist' };
 export function MobileNav({ page, onPage, state, game }: NavigationProps) {
   const [open, setOpen] = useState(false);
   const dialog = useModalDialog(open);
   const connection = journalConnection(state, game);
   const listed = useNavPages(game);
+  // The bar keeps its four pages: the story takes the place of a page that is hidden.
+  const tabPages = mainTabs.map(p => listed(p) ? p : 'threads');
   const others = navGroups.flat().filter(p => !tabPages.includes(p) && listed(p));
   const go = (p: Page) => { setOpen(false); onPage(p); };
   useEffect(() => {
@@ -350,7 +352,7 @@ function SaveActions({ activeDir, notFound = false }: { activeDir?: string; notF
 }
 
 export function CompanionPage({ page, state, onPage, onScan, scanning, onLanguage, headerActions, connectionLost, mapFocus, onShowInChecklist, todoView, walkthroughView }: { mapFocus?: string; onShowInChecklist?: (id: string) => void; todoView?: ReactNode; walkthroughView?: ReactNode; page: Page; state: AppState; onPage: (page: Page) => void; onScan: () => void; scanning: boolean; onLanguage: (locale: Locale) => void; headerActions: ReactNode; connectionLost: boolean }) {
-  const noSpoilers = useNoSpoilers();
+  const hidden = useNoSpoilers() && SPOILER_PAGES.has(page);
   const view = {
     overview: <Overview state={state} onPage={onPage} onScan={onScan} scanning={scanning} />,
     checklist: <Overview state={state} onPage={onPage} onScan={onScan} scanning={scanning} />,
@@ -360,13 +362,10 @@ export function CompanionPage({ page, state, onPage, onScan, scanning, onLanguag
     map: <HyruleMap state={state} focus={mapFocus} onShowInChecklist={onShowInChecklist} />,
     threads: <Threads state={state} />,
     hall: <Hall state={state} />,
-    minigames: <Minigames state={state} />,
+    minigames: <Minigames state={state} note={empty => <NoSpoilersNote empty={empty} />} />,
     timeline: <Timeline state={state} />,
     medals: <Medals state={state} />,
-    secrets: noSpoilers ? <section className="focus-panel setting-panel">
-      <p>{t('Os segredos ficam ocultos enquanto a opção sem spoilers estiver ligada.')}</p>
-      <button type="button" className="action" onClick={() => onPage('settings')}>{t('Abrir configurações')}</button>
-    </section> : <Suspense fallback={<PageSkeleton page="secrets" label="Carregando descobertas…" />}>
+    secrets: <Suspense fallback={<PageSkeleton page="secrets" label="Carregando descobertas…" />}>
       <EasterEggs marks={state.easterEggs} offline={connectionLost} areaPhoto={areaShot} />
     </Suspense>,
     quiz: <Quiz />,
@@ -375,7 +374,10 @@ export function CompanionPage({ page, state, onPage, onScan, scanning, onLanguag
   };
   return <main className="companion-page" key={page}>
     <PageHeader page={page} state={state} headerActions={headerActions} connectionLost={connectionLost} />
-    <div className="page-content">{view[page]}</div>
+    <div className="page-content">{hidden ? <section className="focus-panel setting-panel">
+      <p>{t('Esta página fica oculta enquanto a opção sem spoilers estiver ligada.')}</p>
+      <button type="button" className="action" onClick={() => onPage('settings')}>{t('Abrir configurações')}</button>
+    </section> : view[page]}</div>
   </main>;
 }
 
@@ -453,6 +455,7 @@ function AddressQr({ url }: { url: string }) {
 }
 
 function Overview({ state, onPage, onScan, scanning }: { state: AppState; onPage: (p: Page) => void; onScan: () => void; scanning: boolean }) {
+  const noSpoilers = useNoSpoilers();
   const s = state.summary;
   if (!s) return <section className="focus-panel empty-state">
     <img className="brand-icon big" src="./brand/icon.webp" alt="" /><h2>{t('Encontre a sua partida')}</h2>
@@ -463,6 +466,8 @@ function Overview({ state, onPage, onScan, scanning }: { state: AppState; onPage
       : <SaveActions notFound />}
   </section>;
   const chests = state.categories.find(c => c.id === 'chests');
+  const story = state.companion?.chapters ?? [];
+  const chapters = noSpoilers ? reachedChapters(story) : story;
   const metrics = [
     { label: 'Corações', icon: 'heart', count: s.hearts, max: 20, detail: s.heartPiecesHeld == null ? t('Capacidade máxima') : plural(s.heartPiecesHeld, '{n}/4 pedaço para o próximo', '{n}/4 pedaços para o próximo') },
     { label: 'Skulltulas douradas', icon: 'gold_skulltula', count: s.tokens, max: 100, detail: s.tokens == null ? t('Not in this save yet') : s.claimable.length ? t('Recompensa disponível') : s.nextReward ? `${t('Próxima recompensa aos')} ${number(s.nextReward.tokens)}` : t('Todas as recompensas alcançadas') },
@@ -483,9 +488,9 @@ function Overview({ state, onPage, onScan, scanning }: { state: AppState; onPage
     }))} />
     <div className="home-grid">
       <section className="focus-panel"><div className="section-line"><h2>{t("Fios do Tempo+")}</h2><button className="text-action" onClick={() => onPage('threads')}>{t("Ver jornada")}</button></div>
-        <div className="chapter-list">{state.companion?.chapters.map(c => <div className="chapter-line" key={c.id}>
-          <span className={c.stages.every(t => t.done) ? 'story-dot done' : 'story-dot'} /><b><ObjectiveName done={c.stages.every(stage => stage.done)}>{t(c.title)}</ObjectiveName></b><small>{c.stages.filter(t => t.done).length}/{c.stages.length}</small>
-        </div>)}</div>
+        <div className="chapter-list">{chapters.map(c => <div className="chapter-line" key={c.id}>
+          <span className={c.stages.every(t => t.done) ? 'story-dot done' : 'story-dot'} /><b><ObjectiveName done={c.stages.every(stage => stage.done)}>{t(c.title)}</ObjectiveName></b><small>{doneCount(c.stages, noSpoilers)}</small>
+        </div>)}{noSpoilers && !chapters.length && <p className="quiet">{t('Nada encontrado aqui ainda.')}</p>}</div>
       </section>
       <section className="focus-panel"><div className="section-line"><h2>{t("Atividade recente")}</h2><button className="text-action" onClick={() => onPage('timeline')}>{t("Abrir registro")}</button></div>
         {(state.activity ?? []).length ? <ActivityList activity={(state.activity ?? []).slice(0, 3)} /> : <p className="quiet">{t("Os próximos avanços aparecerão aqui durante a partida.")}</p>}
@@ -494,12 +499,23 @@ function Overview({ state, onPage, onScan, scanning }: { state: AppState; onPage
   </>;
 }
 
+/** "2/5", or without spoilers just "2": the total would tell how much is left. */
+const doneCount = (rows: { done: boolean }[], noSpoilers: boolean) => {
+  const done = rows.filter(r => r.done).length;
+  return noSpoilers ? number(done) : `${done}/${rows.length}`;
+};
+
+/** Tells that a page is showing only what was found, and when that is nothing yet. */
+function NoSpoilersNote({ empty }: { empty: boolean }) {
+  return <p className="quiet">{t('Sem spoilers: aqui aparece só o que você já encontrou.')}{empty && <> {t('Nada encontrado aqui ainda.')}</>}</p>;
+}
+
 function Settings({ state, onLanguage }: { state: AppState; onLanguage: (locale: Locale) => void }) {
   const noSpoilers = useNoSpoilers();
   return <>
     <section className="focus-panel setting-panel"><h2>{t("Idioma")}</h2><LanguageSwitch locale={currentLocale()} onChange={onLanguage} labelled /></section>
     <section className="focus-panel setting-panel"><h2>{t('Sem spoilers')}</h2>
-      <p>{t('O mapa e a checklist mostram só o que você já encontrou, sem os totais que revelam o que falta. A página de easter eggs e segredos sai do menu.')}</p>
+      <p>{t('O mapa, a checklist, os capítulos da história, as missões, os minijogos e os inimigos mostram só o que você já encontrou, sem os totais que revelam o que falta. O que fazer, o passo a passo e a página de easter eggs e segredos saem do menu.')}</p>
       <label className="inline-field"><input type="checkbox" checked={noSpoilers} onChange={e => setNoSpoilers(e.target.checked)} />{t('Esconder o que ainda não foi descoberto')}</label>
     </section>
     <section className="focus-panel setting-panel">
@@ -1280,40 +1296,46 @@ function RegionAtlas({ place, state, era, onEra, filter, onFilter, show, onShow,
 }
 
 function Threads({ state }: { state: AppState }) {
-  const chapters = state.companion?.chapters ?? [];
+  const noSpoilers = useNoSpoilers();
+  const story = state.companion?.chapters ?? [];
+  const chapters = noSpoilers ? reachedChapters(story) : story;
   const side = state.categories.find(c => c.id === 'side_quests');
+  const fairies = state.categories.find(c => c.id === 'great_fairies');
+  const quests = (side?.items ?? []).map(i => {
+    const sold = i.id === 'side_quests.happy_mask_shopkeeper' ? state.companion?.maskSales : null;
+    const fountains = i.id === 'side_quests.to_the_great_fairy' ? fairies : undefined;
+    return { i, sold, fountains, started: !!sold || !!fountains?.done };
+  }).filter(q => !noSpoilers || q.i.done || q.started);
   const stages = chapters.flatMap(chapter => chapter.stages);
   const done = stages.filter(stage => stage.done).length + (side?.done ?? 0);
   const total = stages.length + (side?.total ?? 0);
   return <div>
-    <PageProgress done={done} total={total} />
+    {noSpoilers ? <NoSpoilersNote empty={!chapters.length && !quests.length} /> : <PageProgress done={done} total={total} />}
     <div className="story-grid">
       <section className="focus-panel"><h2>{t("História principal")}</h2>
         {chapters.length ? chapters.map(c => <details className="story-chapter" key={c.id}>
-          <summary><span className={c.stages.every(s => s.done) ? 'story-dot done' : 'story-dot'} /><ObjectiveName done={c.stages.every(s => s.done)}>{t(c.title)}</ObjectiveName><small>{c.stages.filter(s => s.done).length}/{c.stages.length}</small></summary>
+          <summary><span className={c.stages.every(s => s.done) ? 'story-dot done' : 'story-dot'} /><ObjectiveName done={c.stages.every(s => s.done)}>{t(c.title)}</ObjectiveName><small>{doneCount(c.stages, noSpoilers)}</small></summary>
           <ul>{c.stages.map(s => <li key={s.label}><span><ObjectiveName done={s.done}>{t(s.label)}</ObjectiveName></span><small>{s.done ? t('Concluído') : s.started ? t('Em andamento') : t('Aguardando')}</small></li>)}</ul>
-        </details>) : <p className="quiet">{t("Encontre um save para ver a história.")}</p>}
+        </details>) : !story.length && <p className="quiet">{t("Encontre um save para ver a história.")}</p>}
       </section>
-      <section className="focus-panel"><h2>{t("Missões secundárias")}{' '}{side && <small>{side.done}/{side.total}</small>}</h2>
-        {side?.items.length ? side.items.map(i => {
-          const sold = i.id === 'side_quests.happy_mask_shopkeeper' ? state.companion?.maskSales : null;
-          const fountains = i.id === 'side_quests.to_the_great_fairy' ? state.categories.find(c => c.id === 'great_fairies') : undefined;
-          const status = i.done ? 'Concluído' : sold || fountains?.done ? 'Em andamento' : i.state === 'unknown' ? 'Situação não mapeada' : 'Aguardando';
+      <section className="focus-panel"><h2>{t("Missões secundárias")}{' '}{side && <small>{doneCount(side.items, noSpoilers)}</small>}</h2>
+        {side?.items.length ? quests.map(({ i, sold, fountains, started }) => {
+          const status = i.done ? 'Concluído' : started ? 'Em andamento' : i.state === 'unknown' ? 'Situação não mapeada' : 'Aguardando';
           return (
             <details className="story-chapter side-quest" key={i.id}>
               <summary>
                 <span className={i.done ? 'story-dot done' : 'story-dot'} aria-hidden="true" />
                 <b><ObjectiveName done={i.done}>{t(i.name)}</ObjectiveName></b>
-                <small>{t(status)}{sold != null && ` · ${sold}/${MASK_SALE_NAMES.length}`}{fountains && ` · ${fountains.done}/${fountains.total}`}</small>
+                <small>{t(status)}{sold != null && ` · ${sold}${noSpoilers ? '' : '/' + MASK_SALE_NAMES.length}`}{fountains && ` · ${doneCount(fountains.items, noSpoilers)}`}</small>
               </summary>
               <p>{t(i.where ?? 'Detalhes da missão indisponíveis.')}</p>
-              {sold != null && <ul aria-label={t('Vendas de máscaras')}>{MASK_SALE_NAMES.map((mask, index) => (
+              {sold != null && <ul aria-label={t('Vendas de máscaras')}>{MASK_SALE_NAMES.slice(0, noSpoilers ? sold : undefined).map((mask, index) => (
                 <li key={mask}>
                   <span><ObjectiveName done={index < sold}>{t(mask)}</ObjectiveName></span>
                   <small>{t(index < sold ? 'Vendida' : 'Aguardando')}</small>
                 </li>
               ))}</ul>}
-              {fountains && <ul aria-label={t('Grandes Fadas')}>{fountains.items.map(f => (
+              {fountains && <ul aria-label={t('Grandes Fadas')}>{fountains.items.filter(f => !noSpoilers || f.done).map(f => (
                 <li key={f.id}>
                   <span><ObjectiveName done={f.done}>{t(f.name)}</ObjectiveName></span>
                   <small>{t(f.done ? 'Concluído' : 'Aguardando')}</small>
@@ -1330,12 +1352,13 @@ function Threads({ state }: { state: AppState }) {
 const hallTabs = [['statues', 'Estátuas'], ['rematches', 'Revanches'], ['trials', 'Provações']] as const;
 
 function Hall({ state }: { state: AppState }) {
+  const noSpoilers = useNoSpoilers();
   const [tab, setTab] = useState<typeof hallTabs[number][0]>('statues');
   const categories = state.categories.filter(category => hallTabs.some(([id]) => category.id === id));
   const cat = categories.find(category => category.id === tab);
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<string>();
-  const highlighted = cat?.items.find(item => item.id === selected);
+  const highlighted = cat?.items.find(item => item.id === selected && (!noSpoilers || item.done));
   const highlightedPhoto = highlighted ? enemyPhoto(highlighted.id, highlighted.name) : undefined;
   // The photo opens above the list; on a long list (phones) the tapped row is far below it.
   // Closing it brings that row back into view so the reader keeps their place.
@@ -1350,13 +1373,13 @@ function Hall({ state }: { state: AppState }) {
   const done = categories.reduce((count, category) => count + category.done, 0);
   const total = categories.reduce((count, category) => count + category.total, 0);
   return <div>
-    <PageProgress done={done} total={total} />
+    {noSpoilers ? <NoSpoilersNote empty={!!cat && !cat.done} /> : <PageProgress done={done} total={total} />}
     <section className="focus-panel hall-panel">
-      <div className="section-line"><h2>{t(cat?.label ?? 'Salão dos Inimigos')}</h2>{cat && <b>{cat.done}/{cat.total}</b>}</div>
+      <div className="section-line"><h2>{t(cat?.label ?? 'Salão dos Inimigos')}</h2>{cat && <b>{doneCount(cat.items, noSpoilers)}</b>}</div>
       <div className="segment">{hallTabs.map(([id, label]) => <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>{t(label)}</button>)}</div>
       {tab !== 'trials' && <label className="inline-field">{t("Buscar inimigo")}<input type="search" value={query} onChange={e => setQuery(e.target.value)} /></label>}
       {highlightedPhoto && <div className="enemy-focus" ref={focusRef}><img src={highlightedPhoto.file} alt={highlighted?.name} /><div><h3><ObjectiveName done={highlighted?.done}>{highlighted?.name}</ObjectiveName></h3><span>{highlighted?.done ? t('Obtido') : t('Pendente')}</span></div><button className="action" onClick={closeFocus}>{t("Fechar")}</button></div>}
-      <div className="hall-list" ref={listRef}>{cat?.items.filter(i => tab === 'trials' || i.name.toLowerCase().includes(query.toLowerCase())).map(i => {
+      <div className="hall-list" ref={listRef}>{cat?.items.filter(i => !noSpoilers || i.done).filter(i => tab === 'trials' || i.name.toLowerCase().includes(query.toLowerCase())).map(i => {
         const trial = state.companion?.trials.find(t => i.id.endsWith('.' + t.id));
         const rematch = state.companion?.rematches.find(r => r.id === i.id);
         const frames = trial?.frames ?? rematch?.frames;
