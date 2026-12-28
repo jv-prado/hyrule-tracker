@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { currentLocale, fromSystem, journalMessage, journalName, journalText, languages, loadLocale, setLocale, t, type Locale } from '../src/renderer/i18n.js';
+import { currentLocale, fromSystem, hearts, journalMessage, journalName, journalText, languages, loadLocale, setLocale, t, type Locale } from '../src/renderer/i18n.js';
 
 describe('first-run language', () => {
   it('picks the system language when the app has it', () => {
@@ -63,6 +63,22 @@ it('resolves journal text, catalog names, and placeholders when switching langua
     expect(journalText(['Santuários', 'Shrines'])).toBe('Santuarios');
     expect(journalName('botw', 'Oman Au Shrine')).toBe('Santuario de Maonu');
     expect(journalName('botw', 'Korok H23')).toBe('Kolog H23');
+  } finally {
+    setLocale(previous);
+    vi.unstubAllGlobals();
+  }
+});
+
+it('writes damage in quarter hearts without rounding it to tenths', () => {
+  const previous = currentLocale();
+  vi.stubGlobal('document', { documentElement: { lang: previous } });
+  try {
+    setLocale('en-US');
+    expect(hearts(1)).toBe('0.25 hearts');
+    expect(hearts(2)).toBe('0.5 hearts');
+    expect(hearts(3)).toBe('0.75 hearts');
+    expect(hearts(4)).toBe('1 heart');
+    expect(hearts(5)).toBe('1.25 hearts');
   } finally {
     setLocale(previous);
     vi.unstubAllGlobals();

@@ -134,7 +134,7 @@ export function setLocale(next: Locale) {
   document.documentElement.lang = next;
   try { localStorage.setItem(storage, next); } catch { /* browser storage unavailable */ }
 }
-export const number = (value: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value);
+export const number = (value: number, digits = 1) => new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(value);
 export function message(source: string, values: Record<string, string | number> = {}) {
   return t(source).replace(/\{(\w+)\}/g, (placeholder, key: string) => {
     const value = Object.hasOwn(values, key) ? values[key] : undefined;
@@ -146,6 +146,8 @@ export const hour = (value: number) => new Intl.DateTimeFormat(locale, { hour: '
 /** 0.42 -> "42%" / "42 %" as the locale writes it. */
 export const percent = (fraction: number, digits = 0) => new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: digits }).format(fraction);
 export const day = (value: number | Date) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(value);
+/** Damage in quarter hearts as hearts: 3 -> "0.75 hearts" (two decimals, so the quarters are not rounded to tenths). */
+export const hearts = (quarters: number) => plural(quarters / 4, '{n} coração', '{n} corações', { n: number(quarters / 4, 2) });
 /** Picks the singular or plural key for `count` (Intl.PluralRules) and fills {n} and the other values. */
 export function plural(count: number, one: string, other: string, values: Record<string, string | number> = {}) {
   const key = new Intl.PluralRules(locale).select(count) === 'one' ? one : other;
