@@ -7,7 +7,7 @@ import { inDecky } from './decky';
 import { gameTitle, type Game } from './GamePicker';
 import { enemyPhoto, regionPhoto } from './referenceImages';
 import { LanguageSwitch } from './LanguageFlags';
-import { currentLocale, date, day, hour, journalText, languages, message, number, plural, t, tv, type Locale } from './i18n';
+import { currentLocale, date, day, hearts, hour, journalText, languages, message, number, plural, t, tv, type Locale } from './i18n';
 import { ObjectiveName } from './ObjectiveName';
 import { GameItemIcon, trackedItemIcon } from './GameItemIcon';
 import { MarkerDetails, markerStatusLabel, trackedMarkerDetails, type MarkerDetailsData } from './MarkerDetails';
@@ -1429,7 +1429,7 @@ function GameLog({ log, day }: { log: NonNullable<AppState['playLog']>; day: str
     <p className="quiet">{message("O jogo guarda os últimos 1.024 eventos em option.sav. Este registro vai de {from} a {to}.", { from: date(log.fromMs), to: date(log.toMs) })}</p>
     {!d ? <p className="quiet">{t("O registro do jogo não tem eventos deste dia.")}</p> : <div className="game-log-grid">
       <div><h3>{t("Inimigos derrotados")} <b>{number(d.enemies)}</b></h3>{counted(d.enemyNames, 'Não identificado')}</div>
-      <div><h3>{t("Dano recebido")} <b>{plural(d.damage / 4, '{n} coração', '{n} corações')}</b></h3>
+      <div><h3>{t("Dano recebido")} <b>{hearts(d.damage)}</b></h3>
         <p className="quiet">{plural(d.hits, '{n} golpe', '{n} golpes')}</p></div>
       <div><h3>{t("Canções tocadas")} <b>{number(d.songs.reduce((n, s) => n + s.count, 0))}</b></h3>
         {d.songs.length ? counted(d.songs, '') : <p className="quiet">{t("Nenhuma canção tocada.")}</p>}</div>
